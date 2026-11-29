@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bearing Fault Diagnosis Demo</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    header h1 {
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    header p {
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.2rem;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.25rem;
+      background: var(--bg);
+      padding: 0.25rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      margin-bottom: 1.1rem;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 0.48rem 0.4rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .field { margin-bottom: 1.05rem; }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.4rem;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+    }
+
+    select, input[type="number"], input[type="file"] {
+      width: 100%;
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      padding: 0.52rem 0.65rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.55rem;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: auto; }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      border-radius: 5px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .snr-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.3rem;
+    }
+
+    .two-col-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.35rem;
+      margin-top: 0.4rem;
+    }
+
+    .snr-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      padding: 0.42rem 0.15rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border-radius: 5px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .snr-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .snr-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .run-btn {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .run-btn:hover { background: var(--accent-hover); }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .error-banner {
+      display: none;
+      background: var(--red-bg);
+      color: var(--red);
+      padding: 0.65rem 0.9rem;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+
+    .verdict {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 1.2rem;
+      font-weight: 700;
+      padding: 0.38rem 0.9rem;
+      border-radius: 7px;
+    }
+    .badge-normal { background: var(--green-bg); color: #15803d; }
+    .badge-ball { background: var(--amber-bg); color: #b45309; }
+    .badge-race { background: var(--red-bg); color: #b91c1c; }
+
+    .confidence {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .confidence strong {
+      font-size: 1.15rem;
+      color: var(--text);
+      font-family: var(--mono);
+    }
+
+    .facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .facts strong { color: var(--text); }
+
+    .match-ok { color: var(--green); font-weight: 700; }
+    .match-err { color: var(--red); font-weight: 700; }
+
+    .prob-list {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+    }
+    @media (max-width: 700px) {
+      .prob-list { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .prob-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.55rem 0.7rem;
+    }
+
+    .prob-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .prob-head span:last-child { font-family: var(--mono); }
+
+    .track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .fill { height: 100%; width: 0%; transition: width 0.2s ease; }
+
+    .charts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 860px) {
+      .charts { grid-template-columns: 1fr; }
+    }
+
+    .chart-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+    .chart-sub {
+      font-size: 0.75rem;
+      color: var(--subtle);
+      margin-bottom: 0.5rem;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 220px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bearing Fault Diagnosis</h1>
+    <p>Trained on 0–2 HP motor loads · Tested on unseen 3 HP recordings</p>
+  </header>
+
+  <main class="container">
+    <aside class="card">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabPreset">Test Recording</button>
+        <button type="button" class="tab-btn" id="tabUpload">Upload .mat</button>
+      </div>
+
+      <div id="presetPane" class="field">
+        <label class="field-label" for="presetSelect">Unseen 3 HP Recording</label>
+        <select id="presetSelect"></select>
+      </div>
+
+      <div id="uploadPane" style="display: none;">
+        <div class="field">
+          <label class="field-label" for="fileInput">Choose .mat File</label>
+          <input type="file" id="fileInput" accept=".mat" />
+          <label class="checkbox-row">
+            <input type="checkbox" id="is48kCheckbox" />
+            <span>48 kHz recording (Normal baseline)</span>
+          </label>
+        </div>
+        <div class="field">
+          <label class="field-label" for="rpmInput">Fallback Speed (RPM)</label>
+          <input type="number" id="rpmInput" value="1750" min="300" max="5000" step="1" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="windowSlider">
+          Time Slice
+          <span class="pill" id="windowLabel">0 / 0</span>
+        </label>
+        <div class="slider-row">
+          <button type="button" class="step-btn" id="prevWinBtn">−</button>
+          <input type="range" id="windowSlider" min="0" max="0" value="0" />
+          <button type="button" class="step-btn" id="nextWinBtn">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">
+          Classifier Model
+          <span class="pill" id="modelLabel">Clean RF</span>
+        </label>
+        <div class="two-col-row" id="modelButtons">
+          <button type="button" class="snr-btn active" data-model="clean_rf">Clean RF (Baseline)</button>
+          <button type="button" class="snr-btn" data-model="aug_svm">Noise-Aug SVM</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">
+          Added Noise
+          <span class="pill" id="snrLabel">Clean</span>
+        </label>
+        <div class="snr-row" id="snrButtons">
+          <button type="button" class="snr-btn active" data-snr="clean">Clean</button>
+          <button type="button" class="snr-btn" data-snr="30">30 dB</button>
+          <button type="button" class="snr-btn" data-snr="20">20 dB</button>
+          <button type="button" class="snr-btn" data-snr="10">10 dB</button>
+          <button type="button" class="snr-btn" data-snr="5">5 dB</button>
+        </div>
+        <div class="two-col-row" id="variantButtons">
+          <button type="button" class="snr-btn active" data-variant="variant_A" disabled>Per-File SNR (Var A)</button>
+          <button type="button" class="snr-btn" data-variant="variant_B" disabled>Fixed Floor (Var B)</button>
+        </div>
+      </div>
+
+      <button type="button" class="run-btn" id="runBtn">Run Diagnosis</button>
+    </aside>
+
+    <section class="right-col">
+      <div class="error-banner" id="errorBanner"></div>
+
+      <div class="card">
+        <div class="result-top">
+          <div class="verdict">
+            <span class="badge badge-normal" id="predBadge">—</span>
+            <div class="confidence">Confidence: <strong id="confVal">—</strong></div>
+          </div>
+          <div class="facts">
+            <span>Model: <strong id="resModelVal">—</strong></span>
+            <span>Actual: <strong id="gtVal">—</strong> <span id="matchTag"></span></span>
+            <span>Whole File Vote: <strong id="mvVal">—</strong></span>
+            <span>File Accuracy: <strong id="accVal">—</strong></span>
+          </div>
+        </div>
+
+        <div class="prob-list" id="probGrid"></div>
+      </div>
+
+      <div class="charts">
+        <div class="card">
+          <div class="chart-title">Vibration Signal</div>
+          <div class="chart-sub" id="waveSub">Current slice (acceleration vs time)</div>
+          <canvas id="waveCanvas"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="chart-title">Frequency Spectrum (0–6000 Hz)</div>
+          <div class="chart-sub">Dashed red line marks the 3500 Hz noise cutoff</div>
+          <canvas id="fftCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const COLORS = {
+      "Normal": "#16a34a",
+      "Inner Race": "#dc2626",
+      "Ball": "#d97706",
+      "Outer Race": "#b91c1c"
+    };
+
+    const state = {
+      mode: "preset",
+      presets: [],
+      modelKey: "clean_rf",
+      snr: "clean",
+      noiseVariant: "variant_A",
+      lastResult: null,
+      controller: null,
+      uploadId: null,
+      lastUploadKey: null
+    };
+
+    const el = {
+      tabPreset: document.getElementById("tabPreset"),
+      tabUpload: document.getElementById("tabUpload"),
+      presetPane: document.getElementById("presetPane"),
+      uploadPane: document.getElementById("uploadPane"),
+      presetSelect: document.getElementById("presetSelect"),
+      fileInput: document.getElementById("fileInput"),
+      is48kCheckbox: document.getElementById("is48kCheckbox"),
+      rpmInput: document.getElementById("rpmInput"),
+      windowSlider: document.getElementById("windowSlider"),
+      windowLabel: document.getElementById("windowLabel"),
+      prevWinBtn: document.getElementById("prevWinBtn"),
+      nextWinBtn: document.getElementById("nextWinBtn"),
+      snrButtons: document.getElementById("snrButtons"),
+      snrLabel: document.getElementById("snrLabel"),
+      variantButtons: document.getElementById("variantButtons"),
+      modelButtons: document.getElementById("modelButtons"),
+      modelLabel: document.getElementById("modelLabel"),
+      runBtn: document.getElementById("runBtn"),
+      errorBanner: document.getElementById("errorBanner"),
+      predBadge: document.getElementById("predBadge"),
+      confVal: document.getElementById("confVal"),
+      gtVal: document.getElementById("gtVal"),
+      resModelVal: document.getElementById("resModelVal"),
+      matchTag: document.getElementById("matchTag"),
+      mvVal: document.getElementById("mvVal"),
+      accVal: document.getElementById("accVal"),
+      probGrid: document.getElementById("probGrid"),
+      waveSub: document.getElementById("waveSub"),
+      waveCanvas: document.getElementById("waveCanvas"),
+      fftCanvas: document.getElementById("fftCanvas")
+    };
+
+    function showError(msg) {
+      el.errorBanner.style.display = msg ? "block" : "none";
+      el.errorBanner.textContent = msg || "";
+    }
+
+    function updateSliderControls() {
+      const max = parseInt(el.windowSlider.max, 10) || 0;
+      const val = parseInt(el.windowSlider.value, 10) || 0;
+      const ready = state.mode === "preset" || (el.fileInput.files.length > 0 && max > 0);
+      el.windowSlider.disabled = !ready;
+      el.prevWinBtn.disabled = !ready || val <= 0;
+      el.nextWinBtn.disabled = !ready || val >= max;
+    }
+
+    function syncPresetSlider() {
+      const fid = parseInt(el.presetSelect.value, 10);
+      const item = state.presets.find(p => p.file_id === fid);
+      if (!item) return;
+      const maxWin = item.window_count - 1;
+      el.windowSlider.max = maxWin;
+      if (parseInt(el.windowSlider.value, 10) > maxWin) el.windowSlider.value = 0;
+      el.windowLabel.textContent = `${el.windowSlider.value} / ${maxWin}`;
+      updateSliderControls();
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      el.tabPreset.classList.toggle("active", mode === "preset");
+      el.tabUpload.classList.toggle("active", mode === "upload");
+      el.presetPane.style.display = mode === "preset" ? "block" : "none";
+      el.uploadPane.style.display = mode === "upload" ? "block" : "none";
+      showError(null);
+      if (mode === "preset" && state.presets.length > 0) {
+        syncPresetSlider();
+        runDiagnosis();
+      } else if (mode === "upload") {
+        el.windowSlider.value = 0;
+        if (el.fileInput.files.length > 0) {
+          runDiagnosis();
+        } else {
+          el.windowSlider.max = 0;
+          el.windowLabel.textContent = "0 / ?";
+          updateSliderControls();
+        }
+      }
+    }
+
+    async function runDiagnosis() {
+      showError(null);
+      if (state.controller) state.controller.abort();
+      state.controller = new AbortController();
+
+      const noiseVariant = state.snr === "clean" ? "none" : state.noiseVariant;
+      const snrParam = state.snr === "clean" ? "clean" : parseInt(state.snr, 10);
+      const winIdx = parseInt(el.windowSlider.value, 10) || 0;
+
+      try {
+        let resp;
+        if (state.mode === "preset") {
+          resp = await fetch("/api/predict/preset", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: state.controller.signal,
+            body: JSON.stringify({
+              file_id: parseInt(el.presetSelect.value, 10),
+              window_index: winIdx,
+              noise_variant: noiseVariant,
+              snr_db: snrParam,
+              model_key: state.modelKey
+            })
+          });
+        } else {
+          const file = el.fileInput.files[0];
+          if (!file) {
+            showError("Choose a .mat file first.");
+            return;
+          }
+          const is48k = String(el.is48kCheckbox.checked);
+          const rpm = String(el.rpmInput.value || "1750");
+          const uploadKey = `${file.name}:${file.size}:${file.lastModified}:${is48k}:${rpm}`;
+          const form = new FormData();
+          if (state.uploadId && state.lastUploadKey === uploadKey) {
+            form.append("upload_id", state.uploadId);
+          } else {
+            form.append("file", file);
+          }
+          form.append("window_index", String(winIdx));
+          form.append("is_48khz", is48k);
+          form.append("rpm_fallback", rpm);
+          form.append("noise_variant", noiseVariant);
+          form.append("snr_db", String(snrParam));
+          form.append("model_key", state.modelKey);
+          resp = await fetch("/api/predict/upload", {
+            method: "POST",
+            signal: state.controller.signal,
+            body: form
+          });
+          if (resp.status === 404 && state.uploadId) {
+            state.uploadId = null;
+            return runDiagnosis();
+          }
+          state.lastUploadKey = uploadKey;
+        }
+
+        const raw = await resp.text();
+        let data;
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          showError(`Server error (${resp.status}): ${raw.slice(0, 160)}`);
+          return;
+        }
+        if (!resp.ok) {
+          showError(data.detail || `Error (${resp.status})`);
+          return;
+        }
+        render(data);
+      } catch (err) {
+        if (err.name !== "AbortError") showError(err.message);
+      }
+    }
+
+    function render(data) {
+      state.lastResult = data;
+      if (data.upload_id) state.uploadId = data.upload_id;
+
+      const maxWin = data.window_count - 1;
+      el.windowSlider.max = maxWin;
+      el.windowSlider.value = data.window_index;
+      el.windowLabel.textContent = `${data.window_index} / ${maxWin}`;
+      updateSliderControls();
+
+      el.predBadge.textContent = data.predicted_class;
+      el.predBadge.className = "badge " + (
+        data.predicted_class === "Normal" ? "badge-normal" :
+        data.predicted_class === "Ball" ? "badge-ball" : "badge-race"
+      );
+      el.confVal.textContent = `${(data.confidence * 100).toFixed(1)}%`;
+      el.resModelVal.textContent = data.model_key === "aug_svm" ? "Noise-Aug SVM" : "Clean RF";
+
+      el.gtVal.textContent = data.ground_truth || "Custom File";
+      if (data.ground_truth) {
+        const ok = data.predicted_class === data.ground_truth;
+        el.matchTag.textContent = ok ? "(Correct)" : "(Incorrect)";
+        el.matchTag.className = ok ? "match-ok" : "match-err";
+      } else {
+        el.matchTag.textContent = "";
+      }
+
+      el.mvVal.textContent = data.majority_vote_pred;
+      el.accVal.textContent = data.file_window_accuracy !== null
+        ? `${(data.file_window_accuracy * 100).toFixed(1)}%`
+        : "—";
+
+      el.probGrid.innerHTML = "";
+      for (const [cls, p] of Object.entries(data.probabilities)) {
+        const pct = (p * 100).toFixed(1);
+        const div = document.createElement("div");
+        div.className = "prob-item";
+        div.innerHTML = `
+          <div class="prob-head"><span>${cls}</span><span>${pct}%</span></div>
+          <div class="track"><div class="fill" style="width:${pct}%; background:${COLORS[cls] || '#2563eb'};"></div></div>
+        `;
+        el.probGrid.appendChild(div);
+      }
+
+      el.waveSub.textContent = `${data.file_label} · Slice ${data.window_index}`;
+      drawWaveform(data.waveform);
+      drawFFT(data.fft_freqs, data.fft_spectrum);
+    }
+
+    function prepCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(280, Math.floor(rect.width));
+      const h = Math.max(180, Math.floor(rect.height));
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawWaveform(samples) {
+      const { ctx, w, h } = prepCanvas(el.waveCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 12, right: 10, bottom: 22, left: 44 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      let maxAbs = 0.001;
+      for (let i = 0; i < samples.length; i++) {
+        const a = Math.abs(samples[i]);
+        if (a > maxAbs) maxAbs = a;
+      }
+      maxAbs *= 1.1;
+
+      const zeroY = pad.top + plotH / 2;
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, zeroY);
+      ctx.lineTo(w - pad.right, zeroY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let i = 0; i < samples.length; i++) {
+        const x = pad.left + (i / (samples.length - 1)) * plotW;
+        const y = zeroY - (samples[i] / maxAbs) * (plotH / 2);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(`+${maxAbs.toFixed(2)}`, pad.left - 4, pad.top + 9);
+      ctx.fillText("0", pad.left - 4, zeroY + 4);
+      ctx.fillText(`-${maxAbs.toFixed(2)}`, pad.left - 4, pad.top + plotH);
+
+      ctx.textAlign = "center";
+      ctx.fillText("0 ms", pad.left + 12, h - 6);
+      ctx.fillText("170 ms", w - pad.right - 20, h - 6);
+    }
+
+    function drawFFT(freqs, mag) {
+      const { ctx, w, h } = prepCanvas(el.fftCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 14, right: 10, bottom: 22, left: 44 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      let maxMag = 1e-4;
+      for (let i = 0; i < mag.length; i++) {
+        if (mag[i] > maxMag) maxMag = mag[i];
+      }
+      maxMag *= 1.1;
+
+      const xCut = pad.left + (3500 / 6000) * plotW;
+      ctx.fillStyle = "rgba(220, 38, 38, 0.05)";
+      ctx.fillRect(xCut, pad.top, (w - pad.right) - xCut, plotH);
+
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let i = 0; i < freqs.length; i++) {
+        const x = pad.left + (freqs[i] / 6000.0) * plotW;
+        const y = pad.top + plotH - (mag[i] / maxMag) * plotH;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.save();
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(xCut, pad.top);
+      ctx.lineTo(xCut, pad.top + plotH);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "bold 11px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("3500 Hz", xCut + 4, pad.top + 11);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(maxMag.toFixed(2), pad.left - 4, pad.top + 9);
+      ctx.fillText("0", pad.left - 4, pad.top + plotH);
+
+      ctx.textAlign = "center";
+      ctx.fillText("0 Hz", pad.left + 12, h - 6);
+      ctx.fillText("3000", pad.left + plotW / 2, h - 6);
+      ctx.fillText("6000 Hz", w - pad.right - 22, h - 6);
+    }
+
+    async function init() {
+      try {
+        const resp = await fetch("/api/presets");
+        const data = await resp.json();
+        state.presets = data.presets || [];
+        el.presetSelect.innerHTML = "";
+        for (const p of state.presets) {
+          const opt = document.createElement("option");
+          opt.value = String(p.file_id);
+          const sev = p.severity === "none" ? "Healthy" : `${p.severity}"`;
+          opt.textContent = `File ${p.file_id} — ${p.fault_class} (${sev})`;
+          el.presetSelect.appendChild(opt);
+        }
+        if (state.presets.some(p => p.file_id === 108)) el.presetSelect.value = "108";
+        syncPresetSlider();
+        await runDiagnosis();
+      } catch (err) {
+        showError(`Failed to load presets: ${err.message}`);
+      }
+    }
+
+    el.tabPreset.addEventListener("click", () => setMode("preset"));
+    el.tabUpload.addEventListener("click", () => setMode("upload"));
+    el.presetSelect.addEventListener("change", () => {
+      el.windowSlider.value = 0;
+      syncPresetSlider();
+      runDiagnosis();
+    });
+    el.fileInput.addEventListener("change", () => {
+      state.uploadId = null;
+      state.lastUploadKey = null;
+      el.windowSlider.value = 0;
+      el.windowSlider.max = 0;
+      el.windowLabel.textContent = "0 / ?";
+      updateSliderControls();
+      if (el.fileInput.files.length > 0) runDiagnosis();
+    });
+    el.is48kCheckbox.addEventListener("change", () => {
+      if (state.mode === "upload" && el.fileInput.files.length > 0) {
+        el.windowSlider.value = 0;
+        runDiagnosis();
+      }
+    });
+    el.windowSlider.addEventListener("input", () => {
+      el.windowLabel.textContent = `${el.windowSlider.value} / ${el.windowSlider.max}`;
+      updateSliderControls();
+      if (state.mode === "preset" || (state.mode === "upload" && el.fileInput.files.length > 0)) runDiagnosis();
+    });
+    el.prevWinBtn.addEventListener("click", () => {
+      el.windowSlider.value = Math.max(0, parseInt(el.windowSlider.value, 10) - 1);
+      el.windowSlider.dispatchEvent(new Event("input"));
+    });
+    el.nextWinBtn.addEventListener("click", () => {
+      el.windowSlider.value = Math.min(parseInt(el.windowSlider.max, 10) || 0, parseInt(el.windowSlider.value, 10) + 1);
+      el.windowSlider.dispatchEvent(new Event("input"));
+    });
+    el.modelButtons.addEventListener("click", (e) => {
+      const btn = e.target.closest(".snr-btn");
+      if (!btn) return;
+      state.modelKey = btn.dataset.model;
+      el.modelLabel.textContent = state.modelKey === "clean_rf" ? "Clean RF" : "Noise-Aug SVM";
+      for (const b of el.modelButtons.querySelectorAll(".snr-btn")) {
+        b.classList.toggle("active", b === btn);
+      }
+      if (state.mode === "preset" || el.fileInput.files.length > 0) runDiagnosis();
+    });
+    el.snrButtons.addEventListener("click", (e) => {
+      const btn = e.target.closest(".snr-btn");
+      if (!btn) return;
+      state.snr = btn.dataset.snr;
+      const isClean = state.snr === "clean";
+      el.snrLabel.textContent = isClean ? "Clean" : `${state.snr} dB`;
+      for (const b of el.snrButtons.querySelectorAll(".snr-btn")) {
+        b.classList.toggle("active", b === btn);
+      }
+      for (const vb of el.variantButtons.querySelectorAll(".snr-btn")) {
+        vb.disabled = isClean;
+      }
+      if (state.mode === "preset" || el.fileInput.files.length > 0) runDiagnosis();
+    });
+    el.variantButtons.addEventListener("click", (e) => {
+      const btn = e.target.closest(".snr-btn");
+      if (!btn || btn.disabled) return;
+      state.noiseVariant = btn.dataset.variant;
+      for (const vb of el.variantButtons.querySelectorAll(".snr-btn")) {
+        vb.classList.toggle("active", vb === btn);
+      }
+      if (state.snr !== "clean" && (state.mode === "preset" || el.fileInput.files.length > 0)) runDiagnosis();
+    });
+    el.runBtn.addEventListener("click", runDiagnosis);
+    window.addEventListener("resize", () => {
+      if (state.lastResult) {
+        drawWaveform(state.lastResult.waveform);
+        drawFFT(state.lastResult.fft_freqs, state.lastResult.fft_spectrum);
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
